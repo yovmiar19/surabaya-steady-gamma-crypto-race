@@ -76,7 +76,7 @@ class Bot:
         self.commit8 = os.environ["RACE_COMMIT8"].lower()
         if not COMMIT8_RE.match(self.commit8):
             raise SystemExit("RACE_COMMIT8 must be 8 hex chars of the submitted commit")
-        self.poll = max(30, int(os.environ.get("POLL_SEC", "180")))
+        self.poll = max(30, int(os.environ.get("POLL_SEC", "60")))
         end_raw = os.environ.get("RACE_END_UTC", "2026-12-22T21:15:00Z")
         self.race_end = datetime.fromisoformat(end_raw.replace("Z", "+00:00"))
         self.state_path = Path(os.environ.get(

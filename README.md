@@ -26,8 +26,8 @@ bot is deliberately boring:
   predicted.gg's roughly 2x spot buying power. A falling or choppy
   market earns only a 4% probe position — the rest stays in cash,
   where the variance penalty cannot touch it.
-- **Tranche execution**: the bot moves at most 20% of equity per
-  symbol per 3-minute tick toward its target, with a 3% deadband.
+- **Tranche execution**: the bot moves at most 6% of equity per
+  symbol per 1-minute tick toward its target, with a 3% deadband.
   This smooths entries and produces the race's required tagged fills.
 - **Risk exits**: a 3% peak-to-trough drawdown flattens the book and
   stops trading; everything is flattened starting 35 minutes before
