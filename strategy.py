@@ -21,7 +21,7 @@ from dataclasses import dataclass
 SYMBOLS = ("BTC-USD", "ETH-USD", "SOL-USD")
 
 # Risk budget (fractions of equity).
-GROSS_CAP = 2.2          # max total long notional / equity
+GROSS_CAP = 1.9          # max total long notional / equity (buying power ~2x)
 PER_SYMBOL_CAP = 1.0     # max single-symbol notional / equity
 PROBE_WEIGHT = 0.04      # tiny starter position so fills exist even if flat
 DEADBAND = 0.03          # ignore rebalances smaller than 3% of equity

@@ -57,15 +57,17 @@ def http_json(url: str, *, key: str | None = None, payload: dict | None = None,
         data = json.dumps(payload).encode()
     req = urllib.request.Request(url, data=data, headers=headers,
                                  method="POST" if payload is not None else "GET")
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode() or "{}")
-    except (ConnectionError, TimeoutError):
-        if payload is not None:
-            raise  # an order may have landed; do not resend it blindly
-        time.sleep(2)
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode() or "{}")
+    # The venue drops roughly a third of connections; GETs retry with
+    # backoff, POSTs never blindly resend (an order may have landed).
+    attempts = 1 if payload is not None else 6
+    for attempt in range(attempts):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode() or "{}")
+        except (ConnectionError, TimeoutError):
+            if attempt == attempts - 1:
+                raise
+            time.sleep(1.5 * (attempt + 1))
 
 
 class Bot:
@@ -122,7 +124,8 @@ class Bot:
                 accepted = http_json(f"{API}/v1/orders", key=self.key, payload=order)
             except urllib.error.HTTPError as exc:
                 body = exc.read().decode(errors="replace")
-                if exc.code == 422 and ("volume_cap" in body or "size_cap" in body):
+                if exc.code == 422 and any(r in body for r in
+                    ("volume_cap", "size_cap", "buying_power", "insufficient")):
                     log(f"{side} {symbol} size-capped (attempt {attempt + 1}): "
                         f"halving notional={notional} qty={qty}")
                     notional = notional / 2.0 if notional is not None else None

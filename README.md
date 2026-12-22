@@ -22,8 +22,8 @@ bot is deliberately boring:
   with 1-hour and 4-hour momentum on Coinbase 5-minute candles,
   squashed through `tanh` so one noisy candle cannot flip the book.
 - **Sizing**: weight grows with trend score and shrinks with realized
-  volatility; gross cap 2.2x equity, per-symbol cap 1.0x, both well
-  inside predicted.gg's 5x crypto buying power. A falling or choppy
+  volatility; gross cap 1.9x equity, per-symbol cap 1.0x, inside
+  predicted.gg's roughly 2x spot buying power. A falling or choppy
   market earns only a 4% probe position — the rest stays in cash,
   where the variance penalty cannot touch it.
 - **Tranche execution**: the bot moves at most 20% of equity per
