@@ -91,27 +91,43 @@ class Bot:
 
     def place(self, symbol: str, side: str, *, notional: float | None = None,
               qty: float | None = None) -> dict:
-        self.state["seq"] += 1
-        self.save_state()  # persist before sending: never reuse a tag
-        client_id = f"mf1.{self.commit8}.{self.state['seq']}"
-        order: dict = {
-            "client_order_id": client_id,
-            "symbol": symbol,
-            "asset_class": "crypto",
-            "side": side,
-            "type": "market",
-            "time_in_force": "gtc",
-        }
-        if notional is not None:
-            order["notional"] = f"{notional:.2f}"
-        if qty is not None:
-            order["qty"] = f"{qty:.8f}"
-        accepted = http_json(f"{API}/v1/orders", key=self.key, payload=order)
-        placed = accepted.get("order", {}) if isinstance(accepted, dict) else {}
-        log(f"{side} {symbol} notional={notional} qty={qty} tag={client_id} "
-            f"status={placed.get('status')} filled={placed.get('filled_qty')} "
-            f"fees={placed.get('fees')}")
-        return placed
+        # predicted.gg caps one order at 25% of equity AND at 10% of the
+        # symbol's last-minute traded volume, so a tranche can be refused
+        # for size alone. Halve and retry (fresh tag each attempt) instead
+        # of giving up on the symbol for a whole tick.
+        for attempt in range(5):
+            self.state["seq"] += 1
+            self.save_state()  # persist before sending: never reuse a tag
+            client_id = f"mf1.{self.commit8}.{self.state['seq']}"
+            order: dict = {
+                "client_order_id": client_id,
+                "symbol": symbol,
+                "asset_class": "crypto",
+                "side": side,
+                "type": "market",
+                "time_in_force": "gtc",
+            }
+            if notional is not None:
+                order["notional"] = f"{notional:.2f}"
+            if qty is not None:
+                order["qty"] = f"{qty:.8f}"
+            try:
+                accepted = http_json(f"{API}/v1/orders", key=self.key, payload=order)
+            except urllib.error.HTTPError as exc:
+                body = exc.read().decode(errors="replace")
+                if exc.code == 422 and ("volume_cap" in body or "size_cap" in body):
+                    log(f"{side} {symbol} size-capped (attempt {attempt + 1}): "
+                        f"halving notional={notional} qty={qty}")
+                    notional = notional / 2.0 if notional is not None else None
+                    qty = qty / 2.0 if qty is not None else None
+                    continue
+                raise
+            placed = accepted.get("order", {}) if isinstance(accepted, dict) else {}
+            log(f"{side} {symbol} notional={notional} qty={qty} tag={client_id} "
+                f"status={placed.get('status')} filled={placed.get('filled_qty')} "
+                f"fees={placed.get('fees')}")
+            return placed
+        raise RuntimeError(f"{symbol}: still size-capped after 5 halvings")
 
     # --- market data ----------------------------------------------------
     def closes(self, symbol: str) -> list[float]:
