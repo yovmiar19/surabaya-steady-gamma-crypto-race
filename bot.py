@@ -57,8 +57,15 @@ def http_json(url: str, *, key: str | None = None, payload: dict | None = None,
         data = json.dumps(payload).encode()
     req = urllib.request.Request(url, data=data, headers=headers,
                                  method="POST" if payload is not None else "GET")
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode() or "{}")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode() or "{}")
+    except (ConnectionError, TimeoutError):
+        if payload is not None:
+            raise  # an order may have landed; do not resend it blindly
+        time.sleep(2)
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode() or "{}")
 
 
 class Bot:
@@ -172,7 +179,7 @@ class Bot:
         for symbol in SYMBOLS:
             try:
                 self.trade_symbol(symbol, positions, prices, targets, equity, flatten)
-            except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+            except Exception as exc:
                 # One rejected order must not starve the other symbols.
                 body = ""
                 if isinstance(exc, urllib.error.HTTPError):
@@ -203,7 +210,7 @@ class Bot:
         while True:
             try:
                 self.tick()
-            except (urllib.error.URLError, TimeoutError, ValueError, KeyError) as exc:
+            except Exception as exc:  # venue drops connections; never die on one
                 log(f"tick error (will retry): {exc!r}")
             if os.environ.get("ONCE") == "1":
                 return
