@@ -26,11 +26,11 @@ bot is deliberately boring:
   inside predicted.gg's 5x crypto buying power. A falling or choppy
   market earns only a 4% probe position — the rest stays in cash,
   where the variance penalty cannot touch it.
-- **Tranche execution**: the bot moves at most 28% of equity per
+- **Tranche execution**: the bot moves at most 20% of equity per
   symbol per 3-minute tick toward its target, with a 3% deadband.
   This smooths entries and produces the race's required tagged fills.
 - **Risk exits**: a 3% peak-to-trough drawdown flattens the book and
-  stops trading; everything is flattened starting 12 minutes before
+  stops trading; everything is flattened starting 35 minutes before
   the race deadline so the final mark is locked in cash.
 - **Tagging**: every race order carries `client_order_id`
   `mf1.<commit8>.<n>` with a persisted monotonic counter.

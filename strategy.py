@@ -25,7 +25,8 @@ GROSS_CAP = 2.2          # max total long notional / equity
 PER_SYMBOL_CAP = 1.0     # max single-symbol notional / equity
 PROBE_WEIGHT = 0.04      # tiny starter position so fills exist even if flat
 DEADBAND = 0.03          # ignore rebalances smaller than 3% of equity
-MAX_STEP = 0.28          # max notional change per symbol per tick (tranching)
+MAX_STEP = 0.20          # max notional change per symbol per tick (tranching;
+                         # predicted.gg caps one order at 25% of equity)
 DRAWDOWN_STOP = 0.03     # flatten everything after a 3% peak-to-trough fall
 
 

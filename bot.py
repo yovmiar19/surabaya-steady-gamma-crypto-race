@@ -133,7 +133,7 @@ class Bot:
         flatten = (
             self.state["stopped"]
             or drawdown >= DRAWDOWN_STOP
-            or now >= self.race_end - timedelta(minutes=12)
+            or now >= self.race_end - timedelta(minutes=35)
         )
         if drawdown >= DRAWDOWN_STOP and not self.state["stopped"]:
             self.state["stopped"] = True
@@ -158,7 +158,10 @@ class Bot:
                 self.trade_symbol(symbol, positions, prices, targets, equity, flatten)
             except (urllib.error.URLError, TimeoutError, ValueError) as exc:
                 # One rejected order must not starve the other symbols.
-                log(f"{symbol} order error (continuing): {exc!r}")
+                body = ""
+                if isinstance(exc, urllib.error.HTTPError):
+                    body = exc.read().decode(errors="replace")[:300]
+                log(f"{symbol} order error (continuing): {exc!r} {body}")
 
     def trade_symbol(self, symbol: str, positions: dict, prices: dict,
                      targets: dict, equity: float, flatten: bool) -> None:
